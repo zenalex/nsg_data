@@ -392,6 +392,7 @@ class NsgBaseController extends GetxController with StateMixin<NsgBaseController
   }
 
   Future<List<NsgDataItem>> doRequestItems({NsgDataRequestParams? filter}) async {
+    final expectedRequestId = _lastRequestId;
     var request = NsgDataRequest(dataItemType: dataType, storageType: controllerMode.storageType);
     var newItems = await request.requestItems(
       filter: filter ?? getRequestFilter,
@@ -400,7 +401,9 @@ class NsgBaseController extends GetxController with StateMixin<NsgBaseController
       autoRepeateCount: autoRepeateCount,
       userRetryIf: (e) => retryRequestIf(e),
     );
-    totalCount = request.totalCount;
+    if (_lastRequestId == expectedRequestId) {
+      totalCount = request.totalCount;
+    }
     return newItems;
   }
 
