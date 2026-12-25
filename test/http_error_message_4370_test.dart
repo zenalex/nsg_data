@@ -112,6 +112,14 @@ void main() {
     expect(error.error.message, isNot('Internet connection error'));
   });
 
+  test('403 без тела — нейтральный отказ, без чужого объекта в тексте', () async {
+    body = '';
+    final error = await post();
+    expect(error.error.code, 403);
+    expect(error.error.message, 'Permission denied');
+    expect(error.isNetworkError, isFalse);
+  });
+
   test('таймаут — нет связи, не отказ по правам', () async {
     hang = true;
     provider.requestDuration = 400;
@@ -119,7 +127,7 @@ void main() {
     expect(error.error.code, 2);
     expect(error.isNetworkError, isTrue);
     expect(error.isPermissionError, isFalse);
-    expect(error.error.message, contains('нет связи'));
+    expect(error.error.message, 'Timeout while receiving or sending data');
   });
 
   test('403 не повторяется и не подменяется обрывом', () async {

@@ -47,12 +47,12 @@ String? nsgExtractServerMessage(dynamic data) {
 /// Текст 400/500 для пользователя.
 /// HTML/XML (строка с «<») не показываем: остаётся [fallback], как при пустом теле.
 /// Длиннее 300 символов обрезаем. 403 этот хелпер не вызывает.
-/// Таймаут для человека. Английский хвост оставляем: приложение глушит по нему
-/// шум в GlitchTip (`Timeout while receiving or sending data`).
-const String nsgTimeoutUserMessage = 'нет связи. Timeout while receiving or sending data';
+/// Тексты без ответа сервера — английские и нейтральные: пакет не знает ни языка
+/// приложения, ни объекта запроса. По тексту таймаута приложение глушит шум в GlitchTip.
+const String nsgTimeoutUserMessage = 'Timeout while receiving or sending data';
 
 /// 403 без читаемого тела.
-const String nsgNoRightsUserMessage = 'Нет прав изменять этого игрока';
+const String nsgNoRightsUserMessage = 'Permission denied';
 
 bool nsgDioTimedOut(DioException e) =>
     e.type == DioExceptionType.receiveTimeout || e.type == DioExceptionType.sendTimeout || e.type == DioExceptionType.connectionTimeout;
@@ -63,7 +63,7 @@ String nsgUserMessageForStatus(DioException e) {
   if (server != null) return server;
   final status = e.response?.statusCode;
   if (status == 403) return nsgNoRightsUserMessage;
-  if (status != null) return 'Отказ сервера ($status)';
+  if (status != null) return 'Server refused the request ($status)';
   final underlying = e.error?.toString();
   if (underlying != null && underlying.trim().isNotEmpty) return underlying;
   return 'Internet connection error';
