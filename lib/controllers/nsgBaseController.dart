@@ -1309,7 +1309,9 @@ class NsgBaseController extends GetxController with StateMixin<NsgBaseController
     }
   }
 
-  Future<List<NsgDataItem>> loadFavorites(NsgUserSettingsController userSetiingsController, List<String> ids) async {
+  ///Прочитать элементы списка по идентификаторам. Если часть из них не нашлась, очищенный список
+  ///сохраняется в [settingsObject] - ту настройку, откуда взяты ids (по умолчанию - избранное)
+  Future<List<NsgDataItem>> loadFavorites(NsgUserSettingsController userSetiingsController, List<String> ids, {NsgUserSettings? settingsObject}) async {
     var cmp = NsgCompare();
     var dataItem = NsgDataClient.client.getNewObject(dataType);
     var answerList = <NsgDataItem>[];
@@ -1331,9 +1333,13 @@ class NsgBaseController extends GetxController with StateMixin<NsgBaseController
       var request = NsgDataRequest<NsgDataItem>(storageType: controllerMode.storageType, dataItemType: dataType);
       answerList.addAll(await request.requestItems(filter: params));
 
+      //Сервер отвечает в своем порядке, возвращаем порядок списка
+      final order = {for (var i = ids.length - 1; i >= 0; i--) ids[i]: i};
+      answerList.sort((a, b) => (order[a.id] ?? ids.length).compareTo(order[b.id] ?? ids.length));
+
       var newIds = answerList.map((e) => e.id).join(',');
       if (newIds != ids.join(',')) {
-        var objFavorite = userSetiingsController.getFavoriteObject(dataItem.typeName);
+        var objFavorite = settingsObject ?? userSetiingsController.getFavoriteObject(dataItem.typeName);
         objFavorite.settings = newIds;
         await userSettingsController!.postUserSettings(objFavorite);
       }
@@ -1359,7 +1365,7 @@ class NsgBaseController extends GetxController with StateMixin<NsgBaseController
       favorites.addAll(await loadFavorites(userSettingsController!, ids));
       //Загрузка последних
       ids = userSettingsController!.getRecentIds(dataItem.typeName);
-      recent.addAll(await loadFavorites(userSettingsController!, ids));
+      recent.addAll(await loadFavorites(userSettingsController!, ids, settingsObject: userSettingsController!.getRecentObject(dataItem.typeName)));
 
       isFavoritesRequested = true;
     }
