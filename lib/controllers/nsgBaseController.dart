@@ -8,6 +8,7 @@ import 'package:nsg_data/controllers/nsg_controller_filter.dart';
 import 'package:nsg_data/nsg_data.dart';
 import 'package:get/get.dart';
 import 'package:nsg_data/nsg_data_delete.dart';
+import 'package:nsg_data/src/mounted_observer.dart';
 import 'package:nsg_data/src/unauthorized_dispatch.dart';
 import 'nsg_controller_regime.dart';
 import 'nsg_posted_items_merge.dart';
@@ -546,7 +547,7 @@ class NsgBaseController extends GetxController with StateMixin<NsgBaseController
     Widget? onEmpty,
     bool needProgressBar = true,
   }) {
-    return Observer(
+    return MountedObserver(
       builder: (_) {
         if (status.isLoading) {
           if (onLoading != null || needProgressBar) {
