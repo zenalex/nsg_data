@@ -46,7 +46,8 @@ String? nsgExtractServerMessage(dynamic data) {
 
 /// Текст 400/500 для пользователя.
 /// HTML/XML (строка с «<») не показываем: остаётся [fallback], как при пустом теле.
-/// Длиннее 300 символов обрезаем. 403 этот хелпер не вызывает.
+/// Текст сервера длиннее 300 символов обрезаем; заголовок `<URL> -> Код` в этот
+/// лимит не входит. 403 этот хелпер не вызывает.
 /// Тексты без ответа сервера — английские и нейтральные: пакет не знает ни языка
 /// приложения, ни объекта запроса. По тексту таймаута приложение глушит шум в GlitchTip.
 const String nsgTimeoutUserMessage = 'Timeout while receiving or sending data';
@@ -123,9 +124,17 @@ String nsgClientServerMessage(dynamic data, {required String fallback, bool spli
   if (extracted == null) return fallback;
   final text = splitTrace ? extracted.split('---> ').last : extracted;
   if (text.trimLeft().startsWith('<')) return fallback;
-  if (text.length > 300) return text.substring(0, 300);
-  return text;
+  final header = _requestHeader.firstMatch(text);
+  if (header == null) return _cut(text);
+  // Адрес сокращаем отдельно: иначе длинный запрос занял бы весь экран там,
+  // где сообщение показывают целиком. Вид «<URL> -> Код» остаётся.
+  return '${_cut(header[1]!)}${header[2]}${_cut(text.substring(header.end))}';
 }
+
+/// `<URL запроса> -> Код` и пустая строка перед текстом сервера.
+final _requestHeader = RegExp(r'^(https?://[^\r\n]*)( -> \w+(?:\r?\n){2,})');
+
+String _cut(String text) => text.length > 300 ? text.substring(0, 300) : text;
 
 class NsgDataProvider {
   ///Версия протокола nsg_data. Передаётся серверу в заголовке X-Nsg-Protocol-Version.
