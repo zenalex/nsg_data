@@ -90,6 +90,35 @@ void main() {
   });
 
   group('слияние в кэше', () {
+    // Форма правит копию, а исходный объект из newRecord() остаётся в кэше. Пока он
+    // считался новым, правка только что созданного судьи уходила как «создать»,
+    // и сервер молча её отбрасывал.
+    test('сохранённый на сервере объект перестаёт быть новым', () {
+      final list = NsgItemList();
+      final original = CacheItem()
+        ..id = 'n1'
+        ..state = NsgDataItemState.create;
+      list.add(item: original);
+
+      list.add(item: CacheItem()..fromJson({'id': 'n1', 'name': 'Сохранён', 'state': 3}));
+
+      expect(list.getItem('n1')!.dataItem, same(original));
+      expect(original.getFieldValue(CacheItem.nameName), 'Сохранён');
+      expect(original.state, NsgDataItemState.fill);
+    });
+
+    test('ещё не сохранённая копия не делает новый объект сохранённым', () {
+      final list = NsgItemList();
+      final original = CacheItem()
+        ..id = 'n2'
+        ..state = NsgDataItemState.create;
+      list.add(item: original);
+
+      list.add(item: CacheItem()..fromJson({'id': 'n2', 'name': 'Черновик', 'state': 1}));
+
+      expect(original.state, NsgDataItemState.create);
+    });
+
     test('узкая версия не вытесняет уже известные поля', () {
       final list = NsgItemList();
 
