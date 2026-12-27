@@ -1,6 +1,7 @@
 // ignore_for_file: file_names
 
 import 'package:nsg_data/nsg_data_item.dart';
+import 'package:nsg_data/nsg_data_item_state.dart';
 
 class NsgItemList {
   final Map<String, NsgDataCashedItem> items = <String, NsgDataCashedItem>{};
@@ -27,6 +28,13 @@ class NsgItemList {
     var existing = items[id]?.dataItem;
     if (existing != null && !identical(existing, item) && existing.runtimeType == item.runtimeType) {
       existing.copyFieldValues(item);
+      //Форма правит копию нового объекта, а исходный экземпляр из newRecord() лежит
+      //здесь с состоянием create. Объект пришёл с сервера — значит, он уже создан.
+      //Со старым состоянием следующая правка ушла бы как «создать с существующим id»:
+      //сервер отвечает 200 и не пишет ничего.
+      if (existing.state == NsgDataItemState.create && item.state == NsgDataItemState.fill) {
+        existing.state = NsgDataItemState.fill;
+      }
       items[id] = NsgDataCashedItem(dataItem: existing, loadedTime: time, tag: tag);
       return;
     }
