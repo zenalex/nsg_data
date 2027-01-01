@@ -375,6 +375,8 @@ class NsgDataItem {
     //TODO_FUTURE: убрать этот метод, присваивать значения в setValue полей
     assert(fieldList.fields.containsKey(name), 'object $runtimeType does not contains field $name');
     if (!fieldList.fields.containsKey(name)) {}
+    //Записанное значение известно. Часть полей переопределяет setValue и признак сама не снимает.
+    fieldValues.emptyFields.remove(name);
     var field = getField(name);
     if (field is NsgDataDoubleField) {
       field.setValue(fieldValues, value);
@@ -1024,7 +1026,10 @@ class NsgDataItem {
             //Поле в источнике не читалось из БД - значения нет, копировать нечего.
             //Переносим сам признак, но только если в приёмнике значения ещё нет:
             //иначе слияние узко прочитанной версии затрёт нормальные значения.
-            if (copyEmptyFields && !fieldValues.fields.containsKey(translateKey)) {
+            //У прочитанного объекта «нет ни значения, ни признака» - это умолчание, которое
+            //сервер не прислал. Оно известно, узкий ответ его не отменяет.
+            final knownDefault = loadTime > 0 && !fieldValues.emptyFields.contains(translateKey);
+            if (copyEmptyFields && !knownDefault && !fieldValues.fields.containsKey(translateKey)) {
               setFieldEmpty(translateKey);
             }
           } else {
