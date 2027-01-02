@@ -462,4 +462,79 @@ void main() {
       },
     );
   }
+
+  test('boundary: stale doRequestItems response with count = items.length + 1 does not overwrite newer totalCount', () async {
+    final replies = <Completer<dynamic>>[];
+    final provider = _QueueProvider(replies);
+    NsgDataClient.client.registerDataItem(
+      _TotalCountRow(),
+      remoteProvider: provider,
+    );
+    final controller = NsgDataController<_TotalCountRow>(requestOnInit: false);
+
+    final slowFirst = controller.refreshData();
+    expect(replies, hasLength(1));
+    final fastSecond = controller.refreshData();
+    expect(replies, hasLength(2));
+
+    // Exact end-of-list boundary: 1 item returned, resultsCount == 1.
+    replies[1].complete({
+      'results': [
+        {'id': Guid.newGuid(), 'name': 'fast'},
+      ],
+      'resultsCount': 1,
+    });
+    await fastSecond;
+    expect(controller.totalCount, 1);
+    expect(controller.items, hasLength(1));
+
+    // Stale first response arrives late with resultsCount == items.length + 1 (2):
+    // before fix totalCount became 2 (reopening pagination); after fix it stays 1.
+    replies[0].complete({
+      'results': [
+        {'id': Guid.newGuid(), 'name': 'slow'},
+      ],
+      'resultsCount': 2,
+    });
+    await slowFirst;
+    expect(controller.totalCount, 1);
+    expect(controller.items, hasLength(1));
+    expect(controller.items.single.getFieldValue('name'), 'fast');
+  });
+}
+
+class _TotalCountRow extends _Row {
+  @override
+  String get typeName => 'TotalCountRow5856';
+  @override
+  String get apiRequestItems => '/Api/TotalCountRow5856';
+  @override
+  NsgDataItem getNewObject() => _TotalCountRow();
+}
+
+class _QueueProvider extends NsgDataProvider {
+  _QueueProvider(this.replies)
+    : super(
+        applicationName: 'totalcount-test',
+        applicationVersion: '0',
+        firebaseToken: '',
+        availableServers: NsgServerParams({}, ''),
+      );
+  final List<Completer<dynamic>> replies;
+
+  @override
+  Future<dynamic> baseRequestList({
+    String? function,
+    Map<String, dynamic>? params,
+    dynamic postData,
+    Map<String, String?>? headers,
+    String? url,
+    String method = 'GET',
+    NsgCancelToken? cancelToken,
+    FutureOr<void> Function(Exception)? onRetry,
+  }) {
+    final completer = Completer<dynamic>();
+    replies.add(completer);
+    return completer.future;
+  }
 }
